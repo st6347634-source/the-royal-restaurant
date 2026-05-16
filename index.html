@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Royal Restaurant – Smart QR Ordering</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=DM+Sans:wght@300;400;500;600&family=Cinzel:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===== SPLASH / LANDING ===== -->
+<div id="splash-screen" class="active">
+  <div class="splash-bg"></div>
+  <div class="splash-content">
+    <div class="crown-icon">♛</div>
+    <h1 class="splash-title">The Royal<br><em>Restaurant</em></h1>
+    <p class="splash-sub">Scan · Order · Dine in Elegance</p>
+    <div class="splash-actions">
+      <button class="btn-royal" onclick="enterAsGuest()">🍽️ Order at Table</button>
+      <button class="btn-outline" onclick="showAdminLogin()">⚙️ Admin Panel</button>
+    </div>
+    <div class="table-select-wrap" id="table-select-wrap" style="display:none">
+      <label>Select Your Table</label>
+      <div class="table-grid" id="table-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CUSTOMER ORDERING VIEW ===== -->
+<div id="customer-view" style="display:none">
+  <header class="royal-header">
+    <div class="header-left">
+      <span class="crown-sm">♛</span>
+      <div>
+        <h2>The Royal Restaurant</h2>
+        <span class="table-badge" id="customer-table-label">Table 1</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <button class="cart-btn" onclick="toggleCart()">
+        🛒 <span id="cart-count">0</span>
+      </button>
+      <button class="track-btn" onclick="showTracking()">📍 Track</button>
+    </div>
+  </header>
+
+  <div class="menu-hero">
+    <p class="menu-hero-sub">Fine Dining Experience</p>
+    <h1 class="menu-hero-title">Our Menu</h1>
+    <div class="menu-categories" id="menu-categories"></div>
+  </div>
+
+  <div class="menu-grid" id="menu-grid"></div>
+
+  <!-- Cart Drawer -->
+  <div class="cart-overlay" id="cart-overlay" onclick="toggleCart()"></div>
+  <div class="cart-drawer" id="cart-drawer">
+    <div class="cart-header">
+      <h3>Your Order</h3>
+      <button onclick="toggleCart()">✕</button>
+    </div>
+    <div class="cart-items" id="cart-items"></div>
+    <div class="cart-footer">
+      <div class="cart-total">
+        <span>Subtotal</span><span id="cart-subtotal">₹0</span>
+      </div>
+      <div class="cart-total">
+        <span>GST (5%)</span><span id="cart-gst">₹0</span>
+      </div>
+      <div class="cart-total grand">
+        <span>Total</span><span id="cart-grand">₹0</span>
+      </div>
+      <textarea id="special-notes" placeholder="Special instructions (allergies, spice level…)" rows="2"></textarea>
+      <button class="btn-royal full" onclick="proceedToCheckout()">Proceed to Checkout →</button>
+    </div>
+  </div>
+
+  <!-- Order Tracking Modal -->
+  <div class="modal-overlay" id="tracking-overlay" style="display:none">
+    <div class="modal-box tracking-box">
+      <div class="modal-head">
+        <h3>📍 Live Order Tracking</h3>
+        <button onclick="closeTracking()">✕</button>
+      </div>
+      <div id="tracking-content">
+        <p class="muted">No active orders for this table.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CHECKOUT VIEW ===== -->
+<div id="checkout-view" style="display:none">
+  <header class="royal-header">
+    <button class="back-btn" onclick="showCustomerView()">← Back</button>
+    <h2>Checkout</h2>
+    <span></span>
+  </header>
+  <div class="checkout-wrap">
+    <div class="order-summary-card">
+      <h3>Order Summary</h3>
+      <div id="checkout-items"></div>
+      <div class="divider"></div>
+      <div class="summary-row"><span>Subtotal</span><span id="co-sub">₹0</span></div>
+      <div class="summary-row"><span>GST (5%)</span><span id="co-gst">₹0</span></div>
+      <div class="summary-row grand"><span>Grand Total</span><span id="co-grand">₹0</span></div>
+    </div>
+
+    <div class="payment-card">
+      <h3>Payment Method</h3>
+      <div class="payment-options">
+        <label class="pay-option active" data-method="upi">
+          <input type="radio" name="payment" value="upi" checked>
+          <span class="pay-icon">📱</span>
+          <span>UPI / QR</span>
+        </label>
+        <label class="pay-option" data-method="card">
+          <input type="radio" name="payment" value="card">
+          <span class="pay-icon">💳</span>
+          <span>Card</span>
+        </label>
+        <label class="pay-option" data-method="cash">
+          <input type="radio" name="payment" value="cash">
+          <span class="pay-icon">💵</span>
+          <span>Cash</span>
+        </label>
+      </div>
+
+      <!-- UPI Panel -->
+      <div id="upi-panel" class="pay-panel">
+        <div class="upi-qr-box">
+          <div class="qr-mock">
+            <div class="qr-inner">
+              <canvas id="upi-qr-canvas" width="140" height="140"></canvas>
+            </div>
+          </div>
+          <p>Scan with any UPI app</p>
+          <div class="upi-id-box">UPI ID: royalrestaurant@upi</div>
+        </div>
+        <button class="btn-royal full" onclick="placeOrderWithPayment('upi')">✅ I've Paid via UPI</button>
+      </div>
+
+      <!-- Card Panel -->
+      <div id="card-panel" class="pay-panel" style="display:none">
+        <div class="card-form">
+          <input type="text" placeholder="Card Number" maxlength="19" id="card-number" oninput="formatCard(this)">
+          <div class="card-row">
+            <input type="text" placeholder="MM/YY" maxlength="5" id="card-expiry">
+            <input type="text" placeholder="CVV" maxlength="3" id="card-cvv">
+          </div>
+          <input type="text" placeholder="Cardholder Name" id="card-name">
+        </div>
+        <button class="btn-royal full" onclick="placeOrderWithPayment('card')">💳 Pay via Card</button>
+      </div>
+
+      <!-- Cash Panel -->
+      <div id="cash-panel" class="pay-panel" style="display:none">
+        <div class="cash-info">
+          <div class="cash-icon">💵</div>
+          <p>Pay at the counter after dining.</p>
+          <p class="muted">Staff will collect payment.</p>
+        </div>
+        <button class="btn-royal full" onclick="placeOrderWithPayment('cash')">📋 Place Order (Pay Later)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ORDER CONFIRMATION ===== -->
+<div id="confirmation-view" style="display:none">
+  <div class="confirmation-wrap">
+    <div class="confetti-ring">✓</div>
+    <h2>Order Placed!</h2>
+    <p class="confirm-sub">Your order is being prepared with care.</p>
+    <div class="confirm-details">
+      <div class="confirm-row"><span>Order ID</span><strong id="confirm-order-id">—</strong></div>
+      <div class="confirm-row"><span>Table</span><strong id="confirm-table">—</strong></div>
+      <div class="confirm-row"><span>Payment</span><strong id="confirm-payment">—</strong></div>
+      <div class="confirm-row"><span>Amount</span><strong id="confirm-amount">—</strong></div>
+    </div>
+    <div class="order-stages" id="order-stages">
+      <div class="stage active" data-stage="placed">📋 Order Placed</div>
+      <div class="stage" data-stage="confirmed">✅ Confirmed</div>
+      <div class="stage" data-stage="preparing">👨‍🍳 Preparing</div>
+      <div class="stage" data-stage="ready">🔔 Ready</div>
+      <div class="stage" data-stage="served">🍽️ Served</div>
+    </div>
+    <button class="btn-outline" onclick="backToMenu()">← Back to Menu</button>
+  </div>
+</div>
+
+<!-- ===== ADMIN LOGIN ===== -->
+<div id="admin-login" style="display:none">
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="crown-icon sm">♛</div>
+      <h2>Admin Login</h2>
+      <p class="muted">Access the Royal Dashboard</p>
+      <input type="text" id="admin-user" placeholder="Username" value="admin">
+      <input type="password" id="admin-pass" placeholder="Password" value="">
+      <button class="btn-royal full" onclick="adminLogin()">Login →</button>
+      <p id="login-error" class="error-msg" style="display:none">Invalid credentials</p>
+      <button class="btn-ghost" onclick="backToSplash()">← Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ADMIN DASHBOARD ===== -->
+<div id="admin-dashboard" style="display:none">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <span class="crown-sm">♛</span>
+      <span>Royal Admin</span>
+    </div>
+    <nav class="sidebar-nav">
+      <button class="nav-item active" onclick="switchTab('dashboard')">📊 Dashboard</button>
+      <button class="nav-item" onclick="switchTab('orders')">📋 Live Orders</button>
+      <button class="nav-item" onclick="switchTab('menu')">🍽️ Menu Manager</button>
+      <button class="nav-item" onclick="switchTab('tables')">🪑 Tables</button>
+      <button class="nav-item" onclick="switchTab('analytics')">📈 Analytics</button>
+    </nav>
+    <button class="sidebar-logout" onclick="adminLogout()">⏻ Logout</button>
+  </aside>
+
+  <main class="admin-main">
+    <!-- Dashboard Tab -->
+    <div id="tab-dashboard" class="tab-content active">
+      <div class="admin-topbar">
+        <h1>Dashboard</h1>
+        <span class="live-badge">● LIVE</span>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card gold">
+          <div class="stat-icon">📋</div>
+          <div class="stat-info"><span id="stat-total-orders">0</span><label>Total Orders</label></div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-icon">⏳</div>
+          <div class="stat-info"><span id="stat-pending">0</span><label>Pending</label></div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-icon">👨‍🍳</div>
+          <div class="stat-info"><span id="stat-preparing">0</span><label>Preparing</label></div>
+        </div>
+        <div class="stat-card purple">
+          <div class="stat-icon">💰</div>
+          <div class="stat-info"><span id="stat-revenue">₹0</span><label>Today's Revenue</label></div>
+        </div>
+      </div>
+      <div class="recent-orders">
+        <h3>Recent Orders</h3>
+        <div id="recent-order-list"></div>
+      </div>
+    </div>
+
+    <!-- Live Orders Tab -->
+    <div id="tab-orders" class="tab-content">
+      <div class="admin-topbar">
+        <h1>Live Orders</h1>
+        <div class="filter-row">
+          <select id="order-filter" onchange="filterOrders()">
+            <option value="all">All Status</option>
+            <option value="placed">Placed</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="preparing">Preparing</option>
+            <option value="ready">Ready</option>
+            <option value="served">Served</option>
+          </select>
+        </div>
+      </div>
+      <div id="live-orders-list" class="orders-list"></div>
+    </div>
+
+    <!-- Menu Manager Tab -->
+    <div id="tab-menu" class="tab-content">
+      <div class="admin-topbar">
+        <h1>Menu Manager</h1>
+        <button class="btn-royal" onclick="openAddItem()">+ Add Item</button>
+      </div>
+      <div class="menu-cats-admin" id="menu-cats-admin"></div>
+      <div id="admin-menu-grid" class="admin-menu-grid"></div>
+    </div>
+
+    <!-- Tables Tab -->
+    <div id="tab-tables" class="tab-content">
+      <div class="admin-topbar"><h1>Table Management</h1></div>
+      <div class="tables-overview" id="tables-overview"></div>
+    </div>
+
+    <!-- Analytics Tab -->
+    <div id="tab-analytics" class="tab-content">
+      <div class="admin-topbar"><h1>Analytics</h1></div>
+      <div class="analytics-grid">
+        <div class="analytics-card">
+          <h3>Revenue by Payment Method</h3>
+          <div id="revenue-chart" class="bar-chart"></div>
+        </div>
+        <div class="analytics-card">
+          <h3>Top Selling Items</h3>
+          <div id="top-items-chart" class="bar-chart"></div>
+        </div>
+        <div class="analytics-card wide">
+          <h3>Orders Timeline (Today)</h3>
+          <div id="orders-timeline" class="timeline-chart"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ADD MENU ITEM MODAL -->
+<div class="modal-overlay" id="add-item-modal" style="display:none">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="item-modal-title">Add Menu Item</h3>
+      <button onclick="closeAddItem()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="edit-item-id">
+      <input type="text" id="item-name" placeholder="Item Name">
+      <div class="form-row">
+        <input type="number" id="item-price" placeholder="Price (₹)">
+        <select id="item-category">
+          <option value="Starters">Starters</option>
+          <option value="Main Course">Main Course</option>
+          <option value="Breads">Breads</option>
+          <option value="Desserts">Desserts</option>
+          <option value="Beverages">Beverages</option>
+          <option value="Specials">Chef's Specials</option>
+        </select>
+      </div>
+      <input type="text" id="item-desc" placeholder="Description">
+      <input type="text" id="item-emoji" placeholder="Emoji (e.g. 🍛)">
+      <div class="form-row">
+        <label class="toggle-label">
+          <input type="checkbox" id="item-veg" checked>
+          <span>Vegetarian</span>
+        </label>
+        <label class="toggle-label">
+          <input type="checkbox" id="item-available" checked>
+          <span>Available</span>
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-outline" onclick="closeAddItem()">Cancel</button>
+        <button class="btn-royal" onclick="saveMenuItem()">Save Item</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ORDER DETAIL MODAL -->
+<div class="modal-overlay" id="order-detail-modal" style="display:none">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Order Details</h3>
+      <button onclick="closeOrderDetail()">✕</button>
+    </div>
+    <div class="modal-body" id="order-detail-content"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
